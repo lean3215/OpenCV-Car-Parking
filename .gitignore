@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local configuration and secrets
+.env
+config.local.json
+
+# Runtime output
+data/events.csv
+data/parking_sessions.csv
+data/evaluation_predictions.csv
+data/evaluation_report.json
+data/snapshots/*
+!data/snapshots/.gitkeep
+
+# Local videos and generated training data
+data/videos/*
+!data/videos/.gitkeep
+data/slot_dataset/
+
+# Downloaded/general model weights
+yolov*.pt
+models/*.pt
+!models/slot_mobilenet_v3.pt
+
+# Temporary and generated artifacts
+tmp/
+output/
+dist/
+build/
+*.egg-info/
+

@@ -1,0 +1,63 @@
+{
+  "video_source": "data/videos/carPark.mp4",
+  "model": "yolov8n.pt",
+  "confidence": 0.25,
+  "loop_video": true,
+  "processing_width": 1100,
+  "processing_height": 720,
+  "parking_spaces_file": "data/parking_spaces.json",
+  "preprocessing": {
+    "enabled": true,
+    "clahe": true,
+    "gamma_correction": true,
+    "denoise": true
+  },
+  "weather_quality": {
+    "dark_brightness": 60,
+    "overexposed_brightness": 205,
+    "low_contrast": 28,
+    "unusable_brightness": 12,
+    "unusable_contrast": 5,
+    "minimum_focus": 8,
+    "maximum_dark_fraction": 0.92,
+    "maximum_bright_fraction": 0.75,
+    "noisy_temporal_difference": 22
+  },
+  "camera_stability": {
+    "enabled": true,
+    "check_interval_frames": 12,
+    "maximum_shift_pixels": 15,
+    "maximum_rotation_degrees": 1.5,
+    "minimum_matches": 25,
+    "confirmation_checks": 2,
+    "analysis_width": 480
+  },
+  "overhead_fallback": {
+    "enabled": true,
+    "mode": "appearance",
+    "minimum_intensity_std": 30.0,
+    "minimum_edge_ratio": 0.07
+  },
+  "slot_classifier": {
+    "enabled": true,
+    "model_path": "models/slot_mobilenet_v3.pt",
+    "occupied_threshold": 0.75,
+    "input_size": 160,
+    "inference_interval_frames": 12
+  },
+  "occupancy": {
+    "occupied_confirmation_frames": 8,
+    "vacant_confirmation_frames": 12,
+    "occlusion_grace_frames": 15,
+    "minimum_dwell_seconds": 1.5,
+    "maximum_stationary_movement": 4.0,
+    "bad_weather_confirmation_multiplier": 1.75,
+    "unknown_after_seconds": 3.0,
+    "recovery_confirmation_frames": 15
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "debug": false
+  }
+}

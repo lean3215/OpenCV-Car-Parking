@@ -1,0 +1,25 @@
+{
+  "model": "MobileNetV3-small",
+  "training_method": "ImageNet transfer learning with cached frozen-backbone features",
+  "classes": [
+    "occupied",
+    "vacant"
+  ],
+  "total_crops": 1035,
+  "training_crops": 828,
+  "validation_crops": 207,
+  "occupied_crops": 840,
+  "vacant_crops": 195,
+  "epochs": 30,
+  "batch_size": 64,
+  "best_validation_accuracy": 0.9952,
+  "best_balanced_accuracy": 0.9970,
+  "runtime_all_crop_accuracy_at_160px": 0.9942,
+  "runtime_pipeline_fps": 35.8,
+  "source_video_fps": 24.0,
+  "limitations": [
+    "Training labels cover one clear-weather video from one fixed camera.",
+    "The dataset does not contain genuine nighttime, rain, fog, or unusable frames.",
+    "Results are not evidence of cross-camera or adverse-weather generalization."
+  ]
+}

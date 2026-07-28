@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Automated Parking System</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <div>
+      <p class="eyebrow">UNIVERSITY COMPUTER-VISION DEMONSTRATION</p>
+      <h1>Parking Occupancy & Tracking</h1>
+    </div>
+    <span id="health" class="health">Starting</span>
+  </header>
+  <main>
+    <section class="metrics">
+      <article><span>Occupied</span><strong id="occupied">0</strong></article>
+      <article><span>Vacant</span><strong id="vacant">0</strong></article>
+      <article><span>Unknown</span><strong id="unknown">0</strong></article>
+      <article><span>Vehicles detected</span><strong id="tracks">0</strong></article>
+      <article><span>Effective FPS</span><strong id="fps">0.0</strong></article>
+      <article><span>Visibility</span><strong id="weather" class="condition">—</strong></article>
+    </section>
+    <section class="video-panel">
+      <img src="{{ url_for('video_feed') }}" alt="Annotated parking video">
+    </section>
+    <section class="tables">
+      <article>
+        <h2>Cars currently parked</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Parking space</th><th>Vehicle</th><th>Parked since</th><th>Duration</th><th>Status</th></tr></thead>
+          <tbody id="sessions"></tbody>
+        </table></div>
+      </article>
+      <article>
+        <h2>Recent parking activity</h2>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Time</th><th>Activity</th><th>Parking space</th><th>Vehicle</th></tr></thead>
+          <tbody id="events"></tbody>
+        </table></div>
+      </article>
+    </section>
+  </main>
+  <script>
+    const safe = value => value ?? "—";
+    const friendlyTime = value => {
+      if (!value) return "—";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleTimeString([], {
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+    };
+    const parkedDuration = value => {
+      const started = new Date(value);
+      if (Number.isNaN(started.getTime())) return "—";
+      const seconds = Math.max(0, Math.floor((Date.now() - started.getTime()) / 1000));
+      const hours = Math.floor(seconds / 3600);
+      const minutes = Math.floor((seconds % 3600) / 60);
+      const remainder = seconds % 60;
+      return hours
+        ? `${hours}h ${minutes}m`
+        : `${minutes}m ${remainder}s`;
+    };
+    const eventName = value => ({
+      SLOT_OCCUPIED: "Car parked",
+      SLOT_VACATED: "Car left",
+      SESSION_INTERRUPTED: "Session interrupted",
+      SOURCE_ERROR: "Video source error",
+      MODEL_ERROR: "Detection error"
+    })[value] || value;
+    async function refresh() {
+      try {
+        const [statusResponse, eventResponse, sessionResponse] = await Promise.all([
+          fetch("/api/status"), fetch("/api/events"), fetch("/api/sessions")
+        ]);
+        const status = await statusResponse.json();
+        document.querySelector("#occupied").textContent = status.occupied;
+        document.querySelector("#vacant").textContent = status.vacant;
+        document.querySelector("#unknown").textContent = status.unknown;
+        document.querySelector("#tracks").textContent = status.active_tracks;
+        document.querySelector("#fps").textContent = status.fps;
+        document.querySelector("#weather").textContent = status.weather_condition;
+        const health = document.querySelector("#health");
+        health.textContent = status.message;
+        health.classList.toggle("online", status.running);
+        const events = await eventResponse.json();
+        document.querySelector("#events").innerHTML = events.slice(0, 12).map(event => `
+          <tr>
+            <td>${friendlyTime(event.timestamp)}</td>
+            <td>${eventName(event.event_type)}</td>
+            <td>${safe(event.slot_id)}</td>
+            <td class="vehicle-name">${safe(event.vehicle_class)}</td>
+          </tr>
+        `).join("") || `<tr><td colspan="4" class="empty">No parking activity yet</td></tr>`;
+        const sessions = await sessionResponse.json();
+        document.querySelector("#sessions").innerHTML = sessions.map(session => `
+          <tr>
+            <td><strong>${safe(session.slot_id)}</strong></td>
+            <td>${safe(session.vehicle_class)}</td>
+            <td>${friendlyTime(session.start_time)}</td>
+            <td>${parkedDuration(session.start_time)}</td>
+            <td><span class="status-active">Parked now</span></td>
+          </tr>
+        `).join("") || `<tr><td colspan="5" class="empty">No cars are currently parked</td></tr>`;
+      } catch (error) {
+        document.querySelector("#health").textContent = "Dashboard disconnected";
+      }
+    }
+    refresh();
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>
