@@ -20,7 +20,7 @@ if __name__ == "__main__":
     print("="*50)
     
     # 1. Ask Sir what video he wants to test
-    video_file = input("Enter the video file name (e.g., test.mp4): ")
+    video_file = input("Enter the video file name (e.g., carPark.mp4): ")
     video_path = f"data/videos/{video_file}"
     
     # 2. Automatically update config.json so the AI knows what video to process

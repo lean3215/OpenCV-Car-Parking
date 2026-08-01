@@ -1,21 +1,18 @@
-# Local Data
+# Automated Parking Lot Occupancy and Tracking System
 
-This directory separates reproducible configuration from local/generated data.
+A university-level computer-vision application that monitors parking spaces in a fixed-camera video. It detects supported road vehicles with YOLOv8n, maintains temporary vehicle IDs with ByteTrack, confirms parking through dwell time, and records slot events in local CSV files.
 
-Committed:
+**📹 Demo Video:** [INSERT YOUR GOOGLE DRIVE LINK HERE]
 
-- `parking_spaces.json`: polygon coordinates for the configured fixed camera.
-- `.gitkeep` files: preserve empty runtime directories.
+## 🚀 Features
+* **Interactive Drag-and-Drop Setup:** Quickly map out parking slots on any new video feed using a custom OpenCV bounding box tool.
+* **Automated Pipeline:** A single master script (`app.py`) handles video selection, coordinate saving, and server boot-up.
+* **Real-Time Dashboard:** A Flask-based web interface streams annotated MJPEG video and live occupancy metrics.
 
-Ignored:
+## 🛠️ Installation
 
-- `videos/`: local MP4 or camera recordings.
-- `slot_dataset/`: generated and labelled training crops.
-- `snapshots/`: runtime images.
-- `events.csv` and `parking_sessions.csv`: runtime history.
-- Evaluation predictions and reports.
-
-Add your own video to `data/videos/` and update `video_source` in
-`config.json`. Do not commit recordings unless you have permission to publish
-them.
-
+Python 3.10 or newer is required.
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt

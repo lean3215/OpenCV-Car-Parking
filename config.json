@@ -1,5 +1,5 @@
 {
-    "video_source": "data/videos/carPark2.mp4",
+    "video_source": "data/videos/test.mp4",
     "model": "yolov8n.pt",
     "confidence": 0.25,
     "loop_video": true,
