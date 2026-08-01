@@ -144,7 +144,7 @@ class VideoProcessor:
 
     def _run(self) -> None:
         source = self._capture_source(
-            self.config.get("video_source", "data/videos/carPark.mp4")
+            self.config.get("video_source", "data/videos/test.mp4")
         )
         capture = cv2.VideoCapture(source)
         if not capture.isOpened():

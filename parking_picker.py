@@ -1,11 +1,10 @@
-"""Interactive four-point polygon picker for parking spaces."""
+"""Interactive drag-and-drop picker for parking spaces."""
 
 from __future__ import annotations
 
 import argparse
 import json
 from pathlib import Path
-
 import cv2
 import numpy as np
 
@@ -15,110 +14,111 @@ from parking.parking_spaces import (
     save_parking_spaces,
 )
 
+# Global variables for the mouse tracker
+drawing = False
+ix, iy = -1, -1
+temp_img = None
+clean_img = None
+drawn_rects = []
 
-class ParkingPicker:
-    def __init__(self, frame: np.ndarray, output_file: str | Path):
-        self.frame = frame
-        self.output_file = Path(output_file)
-        height, width = frame.shape[:2]
-        self.frame_size = (width, height)
-        self.spaces = load_parking_spaces(self.output_file, self.frame_size)
-        self.current_points: list[tuple[int, int]] = []
-        self.window = "Parking Space Picker"
+def mouse_callback(event, x, y, flags, param):
+    global drawing, ix, iy, temp_img, clean_img, drawn_rects
 
-    def mouse(self, event, x, y, _flags, _parameter) -> None:
-        if event == cv2.EVENT_LBUTTONDOWN:
-            self.current_points.append((x, y))
-        elif event == cv2.EVENT_RBUTTONDOWN:
-            for index in range(len(self.spaces) - 1, -1, -1):
-                if self.spaces[index].contains((x, y)):
-                    del self.spaces[index]
-                    break
+    # 1. When you click, start drawing
+    if event == cv2.EVENT_LBUTTONDOWN:
+        drawing = True
+        ix, iy = x, y
 
-    def next_id(self) -> str:
-        used = {space.id for space in self.spaces}
-        number = 1
-        while f"A{number:02d}" in used:
-            number += 1
-        return f"A{number:02d}"
+    # 2. When dragging, show a BLUE box
+    elif event == cv2.EVENT_MOUSEMOVE:
+        if drawing:
+            temp_img = clean_img.copy()
+            cv2.rectangle(temp_img, (ix, iy), (x, y), (255, 0, 0), 2)
 
-    def display(self) -> np.ndarray:
-        canvas = self.frame.copy()
-        for space in self.spaces:
-            cv2.polylines(canvas, [space.contour], True, (40, 210, 70), 2)
-            cv2.putText(
-                canvas,
-                space.id,
-                space.points[0],
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.6,
-                (40, 210, 70),
-                2,
-            )
-        if self.current_points:
-            points = np.asarray(self.current_points, dtype=np.int32)
-            cv2.polylines(canvas, [points], False, (0, 210, 255), 2)
-            for point in self.current_points:
-                cv2.circle(canvas, point, 4, (0, 210, 255), -1)
-        help_text = (
-            "Left click: point | Enter: finish | Right click: delete | "
-            "S: save | R: reset | Q/Esc: quit"
-        )
-        cv2.rectangle(canvas, (0, 0), (canvas.shape[1], 38), (20, 20, 20), -1)
-        cv2.putText(
-            canvas,
-            help_text,
-            (12, 26),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.53,
-            (245, 245, 245),
-            1,
-            cv2.LINE_AA,
-        )
-        return canvas
+    # 3. When you let go, lock it in as a GREEN box
+    elif event == cv2.EVENT_LBUTTONUP:
+        drawing = False
+        x1, y1 = min(ix, x), min(iy, y)
+        x2, y2 = max(ix, x), max(iy, y)
+        
+        # Prevent accidental tiny clicks
+        if x2 - x1 > 10 and y2 - y1 > 10:
+            drawn_rects.append((x1, y1, x2, y2))
+            cv2.rectangle(clean_img, (x1, y1), (x2, y2), (40, 210, 70), 2)
+            temp_img = clean_img.copy()
 
-    def run(self) -> None:
-        cv2.namedWindow(self.window)
-        cv2.setMouseCallback(self.window, self.mouse)
-        while True:
-            cv2.imshow(self.window, self.display())
-            key = cv2.waitKey(20) & 0xFF
-            if key in (13, 10) and len(self.current_points) >= 3:
-                self.spaces.append(
-                    ParkingSpace(self.next_id(), tuple(self.current_points))
-                )
-                self.current_points.clear()
-            elif key in (ord("s"), ord("S")):
-                save_parking_spaces(self.output_file, self.spaces, self.frame_size)
-                print(f"Saved {len(self.spaces)} spaces to {self.output_file}")
-            elif key in (ord("r"), ord("R")):
-                self.spaces.clear()
-                self.current_points.clear()
-            elif key in (ord("q"), ord("Q"), 27):
-                break
-        cv2.destroyAllWindows()
+def pick_parking_slots(video_path, config_path="config.json"):
+    global temp_img, clean_img, drawn_rects
+    drawn_rects = [] 
+    
+    with Path(config_path).open("r", encoding="utf-8") as file:
+        config = json.load(file)
+        
+    output_file = Path(config.get("parking_spaces_file", "data/parking_spaces.json"))
+    
+    cap = cv2.VideoCapture(video_path)
+    ok, frame = cap.read()
+    cap.release()
+    
+    if not ok:
+        print(f"Error: Could not read video {video_path}")
+        return
 
+    # Resize to fit the screen
+    frame = cv2.resize(frame, (1280, 720))
+    clean_img = frame.copy()
+    temp_img = frame.copy()
+    
+    window_name = "Draw Slots (Drag Mouse -> Green Box). Press S to save."
+    cv2.namedWindow(window_name)
+    cv2.setMouseCallback(window_name, mouse_callback)
+    
+    print("\n" + "="*50)
+    print("--- DRAWING MODE ---")
+    print("1. Click and drag a BLUE box over a parking slot.")
+    print("2. Let go of the mouse. The box will turn GREEN.")
+    print("3. Press 's' to Save all boxes and start the app.")
+    print("4. Press ESC to cancel without saving.")
+    print("="*50 + "\n")
+
+    while True:
+        cv2.imshow(window_name, temp_img)
+        key = cv2.waitKey(1) & 0xFF
+        
+        if key == ord('s') or key == ord('S'):
+            break
+        elif key == 27: # ESC key
+            drawn_rects = []
+            break
+            
+    cv2.destroyAllWindows()
+    
+    # Save the locked-in green boxes
+    if len(drawn_rects) > 0:
+        spaces = []
+        for i, rect in enumerate(drawn_rects):
+            x1, y1, x2, y2 = rect
+            # Convert to the 4-corner format the AI requires
+            points = ((x1, y1), (x2, y1), (x2, y2), (x1, y2))
+            space_id = f"A{i+1:02d}"
+            spaces.append(ParkingSpace(space_id, points))
+            
+        save_parking_spaces(output_file, spaces, (frame.shape[1], frame.shape[0]))
+        print(f"[SYSTEM] Successfully saved {len(spaces)} spaces to {output_file}")
+    else:
+        print("[SYSTEM] No spaces saved.")
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
-        "video", nargs="?", help="Video path; defaults to config.json video_source"
-    )
+    parser.add_argument("video", nargs="?", help="Video path")
     parser.add_argument("--config", default="config.json")
     args = parser.parse_args()
+    
     with Path(args.config).open("r", encoding="utf-8") as file:
         config = json.load(file)
-    source = args.video or config.get("video_source", "data/videos/carPark.mp4")
-    source = int(source) if str(source).isdigit() else source
-    capture = cv2.VideoCapture(source)
-    ok, frame = capture.read()
-    capture.release()
-    if not ok:
-        raise SystemExit(f"Could not read the first frame from: {source}")
-    ParkingPicker(
-        frame, config.get("parking_spaces_file", "data/parking_spaces.json")
-    ).run()
-
+        
+    source = args.video or config.get("video_source", "data/videos/test.mp4")
+    pick_parking_slots(source, args.config)
 
 if __name__ == "__main__":
     main()

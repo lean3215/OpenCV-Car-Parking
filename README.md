@@ -31,7 +31,7 @@ Place an MP4 file in `data/videos/` and set `video_source` in `config.json`, for
 example:
 
 ```json
-"video_source": "data/videos/carPark.mp4"
+"video_source": "data/videos/test.mp4"
 ```
 
 Then run:
